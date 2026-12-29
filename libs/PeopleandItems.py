@@ -1,10 +1,44 @@
 import requests
 import json
+import math
+
+
+
+
+DEFAULT_CONNECT_TIMEOUT = 30  # segundos para establecer la conexión
+DEFAULT_READ_TIMEOUT = 60     # segundos para esperar la respuesta
+
+
+def to_seconds(value, default):
+    
+    if value in (None, ""):
+        return default
+    
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        raise Exception("The timeout must be a number of seconds.")
+    
+    if not math.isfinite(value) or value <= 0:
+        raise Exception("The timeout must be a positive number of seconds.")
+    return value
+
+
+def request(method, url, timeout, **kwargs):
+    try:
+        return requests.request(method, url, timeout=timeout, **kwargs)
+    except requests.exceptions.ConnectTimeout:
+        raise Exception(f"Could not connect to Stripe within {timeout[0]:g} seconds.")
+    except requests.exceptions.ReadTimeout:
+        raise Exception(f"Stripe did not respond within {timeout[1]:g} seconds.")
+    except requests.exceptions.ConnectionError as e:
+        raise Exception(f"Connection error with Stripe: {e}")
 
 class PeopleandItems:
 
-    def __init__(self, customerId):
+    def __init__(self, customerId, timeout=None):
         self.customerId = customerId
+        self.timeout = (DEFAULT_CONNECT_TIMEOUT, to_seconds(timeout, DEFAULT_READ_TIMEOUT))
 
     def getId(self):
         return self.customerId
@@ -25,8 +59,7 @@ class PeopleandItems:
             'Authorization': authorization,
         }
 
-        response = requests.post('https://api-m.sandbox.paypal.com/v2/invoicing/generate-next-invoice-number',
-                                 headers=headers)
+        response = request('post', 'https://api-m.sandbox.paypal.com/v2/invoicing/generate-next-invoice-number', timeout=self.timeout, headers=headers)
         respjson = response.json()
         print(respjson)
         invoice_number = respjson['invoice_number']
@@ -196,7 +229,7 @@ class PeopleandItems:
         data_json = json.dumps(data)
         print(data_json)
         print(type(data_json))
-        response = requests.post('https://api-m.sandbox.paypal.com/v2/invoicing/invoices', headers=headers, data=data_json)
+        response = request('post', 'https://api-m.sandbox.paypal.com/v2/invoicing/invoices', timeout=self.timeout, headers=headers, data=data_json)
         return response
 
 

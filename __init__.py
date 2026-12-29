@@ -42,7 +42,7 @@ base_path = tmp_global_obj["basepath"]
 cur_path = base_path + "modules" + os.sep + "PeopleandItems" + os.sep + "libs" + os.sep
 if cur_path not in sys.path:
     sys.path.append(cur_path)
-from PeopleandItems import PeopleandItems
+from PeopleandItems import PeopleandItems,to_seconds,DEFAULT_CONNECT_TIMEOUT,DEFAULT_READ_TIMEOUT
 
 module = GetParams("module")
 
@@ -51,7 +51,11 @@ global mod_stripe
 if module == "login":
     try:
         client_id = GetParams("client_id")
+        timeout_seconds = to_seconds(GetParams('timeout'), DEFAULT_READ_TIMEOUT)
         stripe.api_key = client_id
+        stripe.default_http_client = stripe.http_client.RequestsClient(
+            timeout=(DEFAULT_CONNECT_TIMEOUT, timeout_seconds)
+        )
 
     except Exception as e:
         print("\x1B[" + "31;40mError\x1B[" + "0m")
@@ -80,7 +84,7 @@ if module == "add_recipient":
     email = GetParams("email")
     name = GetParams("name")
     phone = GetParams("phone")
-
+    timeout_seconds = to_seconds(GetParams("timeout"), DEFAULT_READ_TIMEOUT)
     try:
         address = {"line1": line1, "city": city, "country": country, "line2": line2, "postal_code": postal_code,
                    "state": state}
@@ -92,7 +96,7 @@ if module == "add_recipient":
         print(customer)
         id = customer["id"]
         print(id)
-        mod_stripe = PeopleandItems(id)
+        mod_stripe = PeopleandItems(id,timeout= timeout_seconds)
 
     except Exception as e:
         print("\x1B[" + "31;40mError\x1B[" + "0m")
